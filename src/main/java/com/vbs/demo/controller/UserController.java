@@ -56,12 +56,13 @@ public class UserController {
     }
 
     @GetMapping("/get-details/{id}")
-    public DisplayDto display(@PathVariable int id)
-    {
-        User user = userRepo.findById(id).orElseThrow(()-> new RuntimeException("User not found"));
+    public DisplayDto display(@PathVariable int id) {
+        User user = userRepo.findById(id).orElseThrow(() -> new RuntimeException("User not found"));
         DisplayDto displayDto = new DisplayDto();
         displayDto.setUsername(user.getUsername());
         displayDto.setBalance(user.getBalance());
+        displayDto.setAccountNumber(user.getAccountNumber());
+        displayDto.setName(user.getName());
         return displayDto;
     }
     @PostMapping("/update")

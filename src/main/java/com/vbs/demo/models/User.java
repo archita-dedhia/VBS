@@ -25,4 +25,13 @@ public class User {
     String role;
     @Column(nullable = false)
     double balance;
+    @Column(nullable = false, unique = true, length = 12)
+    String accountNumber;
+    
+    @PrePersist
+    public void generateAccountNumber() {
+        // Generate a random 12-digit account number starting with 100
+        long randomNum = (long) (Math.random() * 900000000L) + 1000000000L;
+        this.accountNumber = "100" + String.valueOf(randomNum).substring(0, 9);
+    }
 }

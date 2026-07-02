@@ -15,6 +15,8 @@ public interface UserRepo extends JpaRepository<User, Integer> {
 
     User findByEmail(String value);
 
+    User findByAccountNumber(String accountNumber);
+
     List<User> findAllByRole(String customer, Sort sort);
 
     List<User> findByusernameContainsIgnoreCaseAndRole(String keyword, String customer);

@@ -10,4 +10,6 @@ import lombok.NoArgsConstructor;
 public class DisplayDto {
     String username;
     double balance;
+    String accountNumber;
+    String name;
 }

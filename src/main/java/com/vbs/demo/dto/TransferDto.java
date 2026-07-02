@@ -9,6 +9,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 public class TransferDto {
     String username;
+    String accountNumber;
     int id;
     double amount;
 }

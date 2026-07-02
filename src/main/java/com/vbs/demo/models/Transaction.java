@@ -6,6 +6,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 
 @Entity
 @Data
@@ -15,6 +16,8 @@ public class Transaction {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     int id;
+    @Column(nullable = false, unique = true)
+    String transactionId;
     @Column(nullable = false)
     double amount;
     @Column(nullable = false)
@@ -30,6 +33,8 @@ public class Transaction {
     protected void onCreate()
     {
         this.date= LocalDateTime.now();
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
+        this.transactionId = "TXN" + this.date.format(formatter);
     }
 
 }

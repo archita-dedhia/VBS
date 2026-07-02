@@ -193,6 +193,14 @@
     let transactions = [];
     let currentPage = 1;
     const itemsPerPage = 10;
+    
+    // Format money in Indian Rupees (₹1,23,456.50)
+    function formatMoney(amount) {
+        return '₹' + Number(amount).toLocaleString('en-IN', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        });
+    }
 
     function getUserIdFromURL(){
         const p = new URLSearchParams(window.location.search);
@@ -208,7 +216,7 @@
         transactions = await r.json();
         if(transactions.length)
             document.getElementById('currentBalance').textContent =
-                transactions[transactions.length-1].currBalance.toFixed(2);
+                formatMoney(transactions[transactions.length-1].currBalance).replace('₹', '');
         render();
     }
 
@@ -244,11 +252,12 @@
                     <div class="transaction-details">
                         <div class="type">${t.description}</div>
                         <div class="date">${new Date(t.date).toLocaleString('en-IN')}</div>
+                        <div class="transaction-id" style="font-size: 12px; color: #888;">Txn ID: ${t.transactionId || '-'}</div>
                     </div>
                 </div>
                 <div class="transaction-right">
-                    <div class="transaction-amount">${sign}₹${t.amount.toFixed(2)}</div>
-                    <div class="balance-display">Balance ₹${t.currBalance.toFixed(2)}</div>
+                    <div class="transaction-amount">${sign}${formatMoney(t.amount)}</div>
+                    <div class="balance-display">Balance ${formatMoney(t.currBalance)}</div>
                 </div>
             </div>`;
         }).join('');

@@ -62,7 +62,14 @@ TransactionController {
     public String transfer(@RequestBody TransferDto obj)
     {
         User sender = userRepo.findById(obj.getId()).orElseThrow(()-> new RuntimeException("User not found"));
-        User rec = userRepo.findByusername(obj.getUsername());
+        
+        User rec = null;
+        if (obj.getAccountNumber() != null && !obj.getAccountNumber().isEmpty()) {
+            rec = userRepo.findByAccountNumber(obj.getAccountNumber());
+        } else if (obj.getUsername() != null && !obj.getUsername().isEmpty()) {
+            rec = userRepo.findByusername(obj.getUsername());
+        }
+        
         if(rec == null) return "Receiver not found";
         if(sender.getId() == rec.getId()) return "self transaction not allowed";
         if(obj.getAmount()<1) return "Invalid Amount";
@@ -81,12 +88,12 @@ TransactionController {
 
         t1.setAmount(obj.getAmount());
         t1.setCurrBalance(sbalance);
-        t1.setDescription("Rs"+obj.getAmount()+" send to user"+rec.getUsername());
+        t1.setDescription("Rs"+obj.getAmount()+" send to user "+rec.getUsername()+" (A/C: "+rec.getAccountNumber()+")");
         t1.setUserId(sender.getId());
 
         t2.setAmount(obj.getAmount());
         t2.setCurrBalance(rbalance);
-        t2.setDescription("Rs"+obj.getAmount()+" Received from user " + sender.getUsername());
+        t2.setDescription("Rs"+obj.getAmount()+" Received from user " + sender.getUsername()+" (A/C: "+sender.getAccountNumber()+")");
         t2.setUserId(rec.getId());
 
         transactionRepo.save(t1);

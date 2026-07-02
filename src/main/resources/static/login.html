@@ -114,28 +114,84 @@
             text-decoration: underline;
         }
 
-        .message {
-            padding: 12px;
+        .toast-container {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .toast {
+            background: white;
+            padding: 15px 20px;
             border-radius: 8px;
-            margin-bottom: 20px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 280px;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        .toast.success {
+            border-left: 4px solid #28a745;
+        }
+
+        .toast.error {
+            border-left: 4px solid #dc3545;
+        }
+
+        .toast.info {
+            border-left: 4px solid #17a2b8;
+        }
+
+        .toast-icon {
+            font-size: 20px;
+        }
+
+        .toast-message {
+            flex: 1;
             font-size: 14px;
-            display: none;
+            color: #333;
         }
 
-        .message.success {
-            background: #d4edda;
-            color: #155724;
-            border: 1px solid #c3e6cb;
+        .toast-close {
+            background: none;
+            border: none;
+            color: #999;
+            cursor: pointer;
+            font-size: 16px;
+            padding: 0;
+            line-height: 1;
         }
 
-        .message.error {
-            background: #f8d7da;
-            color: #721c24;
-            border: 1px solid #f5c6cb;
+        .toast-close:hover {
+            color: #333;
         }
 
-        .message.show {
-            display: block;
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        @keyframes slideOut {
+            from {
+                transform: translateX(0);
+                opacity: 1;
+            }
+            to {
+                transform: translateX(100%);
+                opacity: 0;
+            }
         }
 
         h2 {
@@ -146,6 +202,7 @@
     </style>
 </head>
 <body>
+<div class="toast-container" id="toastContainer"></div>
 <div class="container">
     <div class="header">
         <h1>VBS</h1>
@@ -154,8 +211,6 @@
 
     <div class="content">
         <h2>Login</h2>
-
-        <div id="loginMessage" class="message"></div>
 
         <form id="loginForm">
             <div class="form-group">
@@ -192,10 +247,27 @@
 <script>
     const API_URL = 'http://localhost:8081';
 
-    function showMessage(elementId, message, type) {
-        const messageEl = document.getElementById(elementId);
-        messageEl.textContent = message;
-        messageEl.className = `message ${type} show`;
+    function showToast(message, type = 'info') {
+        const container = document.getElementById('toastContainer');
+        const toast = document.createElement('div');
+        toast.className = `toast ${type}`;
+        
+        let icon = 'ℹ️';
+        if (type === 'success') icon = '✅';
+        if (type === 'error') icon = '❌';
+        
+        toast.innerHTML = `
+            <span class="toast-icon">${icon}</span>
+            <span class="toast-message">${message}</span>
+            <button class="toast-close" onclick="this.parentElement.remove()">×</button>
+        `;
+        
+        container.appendChild(toast);
+        
+        setTimeout(() => {
+            toast.style.animation = 'slideOut 0.3s ease-in forwards';
+            setTimeout(() => toast.remove(), 300);
+        }, 4000);
     }
 
     document.getElementById('loginForm').addEventListener('submit', async (e) => {
@@ -219,27 +291,24 @@
             const result = (await response.text()).trim();
 
             if (/^\d+$/.test(result)) {
-                showMessage('loginMessage', 'Login successful! Redirecting...', 'success');
+                showToast('Login successful! Redirecting...', 'success');
 
                 localStorage.clear();
-localStorage.setItem("userId", result);
-
-const role = loginData.role.trim().toLowerCase();
-localStorage.setItem("role", role);
-
-setTimeout(() => {
-if (role === "admin") {
-    window.location.href = `admin.html?id=${result}`;
-} else {
-    window.location.href = `dashboard.html?id=${result}`;
-}
-}, 800);
-
+                localStorage.setItem("userId", result);
+                const role = loginData.role.trim().toLowerCase();
+                localStorage.setItem("role", role);
+                setTimeout(() => {
+                    if (role === "admin") {
+                        window.location.href = `admin.html?id=${result}`;
+                    } else {
+                        window.location.href = `dashboard.html?id=${result}`;
+                    }
+                }, 800);
             } else {
-                showMessage('loginMessage', result, 'error');
+                showToast(result, 'error');
             }
         } catch (error) {
-            showMessage('loginMessage', 'Error connecting to server. Please try again.', 'error');
+            showToast('Error connecting to server. Please try again.', 'error');
             console.error('Login error:', error);
         }
     });

@@ -315,28 +315,84 @@
             background: #e0e0e0;
         }
 
-        .message {
-            padding: 12px;
+        .toast-container {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .toast {
+            background: white;
+            padding: 15px 20px;
             border-radius: 8px;
-            margin-bottom: 20px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 280px;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        .toast.success {
+            border-left: 4px solid #28a745;
+        }
+
+        .toast.error {
+            border-left: 4px solid #dc3545;
+        }
+
+        .toast.info {
+            border-left: 4px solid #17a2b8;
+        }
+
+        .toast-icon {
+            font-size: 20px;
+        }
+
+        .toast-message {
+            flex: 1;
             font-size: 14px;
-            display: none;
+            color: #333;
         }
 
-        .message.success {
-            background: #d4edda;
-            color: #155724;
-            border: 1px solid #c3e6cb;
+        .toast-close {
+            background: none;
+            border: none;
+            color: #999;
+            cursor: pointer;
+            font-size: 16px;
+            padding: 0;
+            line-height: 1;
         }
 
-        .message.error {
-            background: #f8d7da;
-            color: #721c24;
-            border: 1px solid #f5c6cb;
+        .toast-close:hover {
+            color: #333;
         }
 
-        .message.show {
-            display: block;
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        @keyframes slideOut {
+            from {
+                transform: translateX(0);
+                opacity: 1;
+            }
+            to {
+                transform: translateX(100%);
+                opacity: 0;
+            }
         }
 
         .empty-state {
@@ -431,6 +487,7 @@
     </style>
 </head>
 <body>
+<div class="toast-container" id="toastContainer"></div>
 <div class="container">
     <div class="header">
         <div class="header-left">
@@ -444,14 +501,32 @@
 
         <div class="dashboard-header">
             <h2 id="welcomeText">Welcome</h2>
-            <p>User ID: <strong><span id="userId">-</span></strong></p>
         </div>
 
-        <div id="dashMessage" class="message"></div>
+        <!-- Profile Card -->
+        <div class="user-info" style="margin-bottom: 20px; background: white; padding: 25px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
+            <div style="display: flex; gap: 20px; align-items: center; margin-bottom: 15px;">
+                <div style="width: 60px; height: 60px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-size: 24px; font-weight: bold;" id="userInitials">U</div>
+                <div>
+                    <h3 style="margin: 0; color: #333;" id="userName">User Name</h3>
+                    <p style="margin: 5px 0 0; color: #666; font-size: 14px;">@<span id="userUsername">username</span></p>
+                </div>
+            </div>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px;">
+                <div style="background: #f8f9fa; padding: 12px; border-radius: 8px;">
+                    <p style="font-size: 12px; color: #666; margin: 0 0 5px;">Account Number</p>
+                    <p style="font-weight: bold; color: #333; margin: 0;" id="accountNumber">-</p>
+                </div>
+                <div style="background: #f8f9fa; padding: 12px; border-radius: 8px;">
+                    <p style="font-size: 12px; color: #666; margin: 0 0 5px;">User ID</p>
+                    <p style="font-weight: bold; color: #333; margin: 0;"><span id="userId">-</span></p>
+                </div>
+            </div>
+        </div>
 
         <div class="account-balance">
             <p>Available Balance</p>
-            <div class="balance-amount">₹ <span id="balance">0.00</span></div>
+            <div class="balance-amount"><span id="balance">₹0.00</span></div>
         </div>
 
         <div class="transaction-buttons">
@@ -544,8 +619,8 @@
         <div class="modal-header">Transfer Funds</div>
         <form id="transferForm">
             <div class="form-group">
-                <label>Recipient Username</label>
-                <input type="text" id="transferUsername" required>
+                <label>Recipient Account Number</label>
+                <input type="text" id="transferAccountNumber" maxlength="12" required placeholder="12-digit account number">
             </div>
             <div class="form-group">
                 <label>Amount</label>
@@ -564,6 +639,38 @@
     const API_URL = 'http://localhost:8081';
     let userId = null;
     let role = 'customer';
+    
+    // Format money in Indian Rupees (₹1,23,456.50)
+    function formatMoney(amount) {
+        return '₹' + Number(amount).toLocaleString('en-IN', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        });
+    }
+
+    function showToast(message, type = 'info') {
+        const container = document.getElementById('toastContainer');
+        const toast = document.createElement('div');
+        toast.className = `toast ${type}`;
+        
+        let icon = 'ℹ️';
+        if (type === 'success') icon = '✅';
+        if (type === 'error') icon = '❌';
+        
+        toast.innerHTML = `
+            <span class="toast-icon">${icon}</span>
+            <span class="toast-message">${message}</span>
+            <button class="toast-close" onclick="this.parentElement.remove()">×</button>
+        `;
+        
+        container.appendChild(toast);
+        
+        setTimeout(() => {
+            toast.style.animation = 'slideOut 0.3s ease-in forwards';
+            setTimeout(() => toast.remove(), 300);
+        }, 4000);
+    }
+
     function getUserIdFromURL() {
         const params = new URLSearchParams(window.location.search);
         userId = params.get('id');
@@ -583,15 +690,20 @@
 
             if (document.getElementById('welcomeText')) {
                 document.getElementById('welcomeText').textContent =
-                    `Welcome ${data.username}`;
+                    `Welcome ${data.name}`;
             }
+            
+            document.getElementById('userName').textContent = data.name;
+            document.getElementById('userUsername').textContent = data.username;
+            document.getElementById('accountNumber').textContent = data.accountNumber;
+            document.getElementById('userInitials').textContent = data.name.charAt(0).toUpperCase();
 
             if (document.getElementById('balance')) {
                 document.getElementById('balance').textContent =
-                    data.balance.toFixed(2);
+                    formatMoney(data.balance);
             }
         } catch {
-            showMessage('dashMessage', 'Failed to load dashboard', 'error');
+            showToast('Failed to load dashboard', 'error');
         }
     }
 
@@ -622,15 +734,6 @@
         document.getElementById('transferForm').reset();
     }
 
-    function showMessage(elementId, message, type) {
-        const messageEl = document.getElementById(elementId);
-        messageEl.textContent = message;
-        messageEl.className = `message ${type} show`;
-        setTimeout(() => {
-            messageEl.classList.remove('show');
-        }, 3000);
-    }
-
     const withdrawForm = document.getElementById('withdrawForm');
     if (withdrawForm) {
         withdrawForm.addEventListener('submit', async (e) => {
@@ -650,14 +753,14 @@
                 const result = await response.text();
 
                 if (result && result.toLowerCase().includes('withdrawal')) {
-                    showMessage('dashMessage', 'Withdrawal successful!', 'success');
+                    showToast('Withdrawal successful!', 'success');
                     closeWithdrawModal();
                     loadDashboard();
                 } else {
-                    showMessage('dashMessage', result || 'Withdrawal failed', 'error');
+                    showToast(result || 'Withdrawal failed', 'error');
                 }
             } catch (error) {
-                showMessage('dashMessage', 'Error processing withdrawal', 'error');
+                showToast('Error processing withdrawal', 'error');
                 console.error(error);
             }
         });
@@ -690,14 +793,14 @@
                 const result = await response.text();
 
                 if (result && result.toLowerCase().includes('deposit')) {
-                    showMessage('dashMessage', 'Deposit successful!', 'success');
+                    showToast('Deposit successful!', 'success');
                     closeDepositModal();
                     loadDashboard();
                 } else {
-                    showMessage('dashMessage', result || 'Deposit failed', 'error');
+                    showToast(result || 'Deposit failed', 'error');
                 }
             } catch (error) {
-                showMessage('dashMessage', 'Error processing deposit', 'error');
+                showToast('Error processing deposit', 'error');
                 console.error(error);
             }
         });
@@ -711,11 +814,11 @@
             const transferData = {
                 id: parseInt(userId),
                 amount: parseFloat(document.getElementById('transferAmount').value),
-                username: document.getElementById('transferUsername').value
+                accountNumber: document.getElementById('transferAccountNumber').value
             };
 
-            if (!transferData.username) {
-                showMessage('dashMessage', 'Enter recipient username.', 'error');
+            if (!transferData.accountNumber || transferData.accountNumber.length !== 12) {
+                showToast('Enter valid 12-digit account number.', 'error');
                 return;
             }
 
@@ -728,14 +831,14 @@
                 const result = await response.text();
 
                 if (response.ok && result && result.toLowerCase().includes('successfully')) {
-                    showMessage('dashMessage', 'Transfer successful!', 'success');
+                    showToast('Transfer successful!', 'success');
                     closeTransferModal();
                     loadDashboard();
                 } else {
-                    showMessage('dashMessage', result || 'Transfer failed', 'error');
+                    showToast(result || 'Transfer failed', 'error');
                 }
             } catch (error) {
-                showMessage('dashMessage', 'Error processing transfer', 'error');
+                showToast('Error processing transfer', 'error');
                 console.error(error);
             }
         });
@@ -759,7 +862,7 @@
 
 
     if (urlUserId && urlUserId !== storedUserId) {
-        alert("Unauthorized access detected!");
+        showToast("Unauthorized access detected!", "error");
         window.location.href = "login.html";
         return;
     }
@@ -815,14 +918,14 @@
                 });
                 const result = await response.text();
                 if (response.ok && result && result.toLowerCase().includes('successfully')) {
-                    showMessage('dashMessage', 'Profile updated successfully!', 'success');
+                    showToast('Profile updated successfully!', 'success');
                     closeUpdateModal();
                     loadDashboard();
                 } else {
-                    showMessage('dashMessage', result || 'Update failed', 'error');
+                    showToast(result || 'Update failed', 'error');
                 }
             } catch (error) {
-                showMessage('dashMessage', 'Error updating profile', 'error');
+                showToast('Error updating profile', 'error');
                 console.error('Update error:', error);
             }
         });
