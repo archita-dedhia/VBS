@@ -2,12 +2,8 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title><!DOCTYPE html>
-        <html lang="en">
-        <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Admin Panel - Virtual Banking System</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Panel - Virtual Banking System</title>
     <style>
         * {
             margin: 0;
@@ -873,8 +869,8 @@
     const urlUserId = params.get('id');
     const urlRole = params.get('role');
 
-    const storedUserId = localStorage.getItem("userId");
-    const storedRole = localStorage.getItem("role");
+    const storedUserId = localStorage.getItem('userId');
+    const storedRole = localStorage.getItem('role');
 
     userId = storedUserId || urlUserId;
 
@@ -1112,7 +1108,7 @@
         }, 3000);
     }
 
-  
+
     function logout() {
         window.location.href = 'home.html';
     }
@@ -1204,7 +1200,7 @@
         userToDeleteId = null;
     }
 
-   
+
     async function deleteUser() {
         if (!userToDeleteId) return;
 

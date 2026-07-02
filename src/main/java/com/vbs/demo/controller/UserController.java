@@ -145,5 +145,11 @@ public class UserController {
         userRepo.delete(user);
         return "User Deleted Successfully";
     }
+
+    @GetMapping("/histories")
+    public List<History> getHistories()
+    {
+        return historyRepo.findAll();
+    }
 }
 
